@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import webbrowser
 from pathlib import Path
 
 from . import __version__
@@ -43,12 +44,78 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--color-mode", choices=("RGB", "CMYK"))
     ap.add_argument("--no-progressive", action="store_true")
     ap.add_argument("--no-swarm", action="store_true")
+    ap.add_argument("--serve", action="store_true",
+                    help="启动实时预览服务，不做一次性渲染")
+    ap.add_argument("--watch", action="store_true",
+                    help="监听 --spec 的改动并增量同步（隐含 --serve）")
+    ap.add_argument("--host", default="127.0.0.1", help="预览服务监听地址")
+    ap.add_argument("--port", type=int, default=8765, help="预览服务端口，0 表示随机")
+    ap.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
+    ap.add_argument("--export-dir", help="预览模式导出目录（默认 outputs/<name>）")
     ap.add_argument("--version", action="version", version=__version__)
     return ap.parse_args(argv)
 
 
+def _run_live(args: argparse.Namespace) -> int:
+    """预览模式：常驻会话 + 可选文件监听 + HTTP/SSE。"""
+    from .live.server import create_server
+    from .live.session import LiveSession
+    from .live.watch import start_watcher
+
+    spec_path = Path(args.spec).resolve()
+    try:
+        spec = load_spec(spec_path)
+    except SpecError as exc:
+        print(f"FAIL {exc}")
+        return EXIT_SPEC
+    spec["_base"] = str(spec_path.parent)
+
+    name = spec.get("name", "figure")
+    raw_out = args.export_dir or args.outdir
+    outdir = Path(raw_out) if raw_out else (Path.cwd() / "outputs" / name)
+    try:
+        session = LiveSession(spec, workdir=outdir / "_work", outdir=outdir)
+    except SpecError as exc:
+        print(f"FAIL {exc}")
+        return EXIT_SPEC
+    except Exception as exc:
+        print(f"FAIL 预览初始化失败: {type(exc).__name__}: {exc}")
+        return EXIT_RENDER
+
+    stop = None
+    if args.watch:
+        _, stop = start_watcher(session, spec_path)
+
+    try:
+        httpd = create_server(session, args.host, args.port, outdir=outdir)
+    except OSError as exc:
+        print(f"FAIL 无法监听 {args.host}:{args.port}: {exc}")
+        if stop:
+            stop.set()
+        session.close()
+        return EXIT_SPEC
+
+    print(f"OSDA live: {httpd.url}", flush=True)
+    if args.watch:
+        print(f"监听文件: {spec_path}", flush=True)
+    if not args.no_open:
+        webbrowser.open(httpd.url)
+    try:
+        httpd.serve_forever(poll_interval=0.2)
+    except KeyboardInterrupt:
+        print("\n停止预览", flush=True)
+    finally:
+        httpd.server_close()
+        if stop:
+            stop.set()
+        session.close()
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.serve or args.watch:
+        return _run_live(args)
     try:
         spec = load_spec(args.spec)
     except SpecError as exc:

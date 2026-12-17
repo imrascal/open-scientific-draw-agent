@@ -54,6 +54,17 @@ python -m osda_scene --spec scene.json --outdir outputs/fig --formats svg
 5. 需要构建动画：spec 里 `progressive.enabled = true`；需要多光标演示：`swarm.enabled = true`。
 6. 交付前确认：字号 ≥ 期刊下限、线宽 ≥ 0.5 pt、PNG DPI 达标、PDF 字体已嵌入。
 
+## 实时预览（可选）
+
+需要边改边看时，起常驻会话：
+
+```bash
+python -m osda_scene --spec scene.json --serve --watch
+```
+
+浏览器打开打印出的地址；也可 `POST /ops` 增量改元素（`add` / `patch` / `remove` / `reorder` / `undo`）。
+预览只保证几何、字号、线宽，**交付前必须再走一次 CLI 全量渲染或 `POST /export`**，否则文本完整性、DPI、PDF 字体没有检查。
+
 ## 2D 直接调用（Spec 表达不了时）
 
 1. 选画布：单栏 85 mm（本仓库示例用 80 mm）、双栏 180 mm；高度按内容定。
@@ -86,6 +97,7 @@ python -m osda_render --script ... --reviewer glm
 
 - 不要在仓库或脚本里写任何真实密钥、内网地址；
 - 不要把 `--renderer mock` 的产物当真实渲染交付；
+- 不要把实时预览当交付：预览不检查文本完整性、DPI、PDF 字体；
 - 不要用审核结论代替期刊合规检查（字号、线宽、DPI 另做）；
 - 不要修改 `meta.json` 契约字段名，下游依赖它；
 - `swarm` 是构建回放演示，不是渲染方式，也不影响静态产物——向用户说明时不要混淆。

@@ -77,7 +77,42 @@ Schema 在 [`schema/scene.schema.json`](schema/scene.schema.json)（JSON Schema 
 
 `swarm` 只是演示：把最终 SVG 包成一条时间轴，元素按 stroke-dashoffset 逐段画出，光标用 `getPointAtLength()` 沿轮廓移动，多个光标分头同时画各自负责的区域。它不参与出图，也不改变任何静态产物。`swarm.trail` 控制尾迹长度（0 表示不留尾迹），`swarm.presentation_only`（默认 true）隐藏播放控制条和说明文字，只留动画本身。
 
-CLI 参数：`--renderer auto|server|local|mock`、`--formats svg,pdf,png,tiff`（`svg` 不走 Inkscape，没有它时用 `--formats svg` 只产矢量）、`--dpi`、`--color-mode RGB|CMYK`、`--no-progressive`、`--no-swarm`。
+CLI 参数：`--renderer auto|server|local|mock`、`--formats svg,pdf,png,tiff`（`svg` 不走 Inkscape，没有它时用 `--formats svg` 只产矢量）、`--dpi`、`--color-mode RGB|CMYK`、`--no-progressive`、`--no-swarm`；实时预览见下节 `--serve` / `--watch`。
+
+## 实时预览（live）
+
+`--serve` 起一个常驻会话：op 直接改内存里的 Spec，SVG 按版本推给浏览器；
+再加 `--watch` 监听 spec 文件，编辑器保存即刷新。没有 Inkscape / Blender 也能用。
+
+```bash
+python -m osda_scene --spec examples/specs/heterostructure.json --serve --watch
+# OSDA live: http://127.0.0.1:8765/
+```
+
+| 路由 | 用途 |
+|---|---|
+| `GET /` | 预览页（SSE 自动刷新） |
+| `GET /scene.svg` | 当前版本的 SVG |
+| `GET /state` | rev、stale、提示 |
+| `GET /events` | SSE，每次版本变化推一条 |
+| `POST /ops` | 应用一条增量 op |
+| `POST /export` | 走完整管线导出并校验 |
+
+op 支持 `add` / `patch` / `remove` / `reorder` / `undo`，不合法时整条拒绝、版本号不变：
+
+```bash
+curl -s localhost:8765/ops -H 'Content-Type: application/json' \
+  -d '{"op":"patch","id":"lbl_si","set":{"content":"Si (100)"}}'
+```
+
+响应带 `rev`、`changed`、`stale`。`stale` 里的元素正在后台重算
+（matplotlib / Blender / PDF 转换），页面先显示旧图或占位图，算完自动提版本。
+
+延迟（本机实测，24 元素示意图）：op 提交到 `/scene.svg` 可取回 **p95 约 20 ms**（含 jsonschema 校验）；
+单个 `data_plot` 稳态重算约 103 ms，走后台，不占热路径；3D 素材先显示灰块再回填。
+
+边界：预览只保证几何、字号、线宽；文本完整性、DPI、PDF 字体要等 `/export`。
+默认只绑定 `127.0.0.1`，没有鉴权；改成 `--host 0.0.0.0` 前先确认网络环境。
 
 ## 2D 矢量（osda_vector）
 
@@ -168,7 +203,7 @@ python examples/fig_panel.py --asset3d outputs/fig_stack/../3d/render_0001.png -
 python -m unittest discover -s tests -v
 ```
 
-82 个离线测试，不需要 Blender、GPU 或网络；未安装 Inkscape 时，导出相关用例自动跳过。CI 在 Ubuntu（装 Inkscape，跑完整导出）和 Windows（跳过导出）上各跑一遍。
+102 个离线测试，不需要 Blender、GPU 或网络；未安装 Inkscape 时，导出相关用例自动跳过。CI 在 Ubuntu（装 Inkscape，跑完整导出）和 Windows（跳过导出）上各跑一遍。
 
 ## 已知限制
 
@@ -181,7 +216,9 @@ python -m unittest discover -s tests -v
 - **文本完整性只校验 spec 中声明的 `text` 元素**，不检查嵌入面板内部的文字；
 - 嵌入面板按目标尺寸缩放，若源图不是按最终尺寸生成，内部字号会随之变化；
 - 外部 SVG 面板嵌入时会被清洗：`<script>` / `<foreignObject>` / 所有 `on*` 属性会被剥掉（防执行脚本）；全局 `<style>` 也不建议放在 panel 里，会污染宿主版面；
-- 尚未提供 MCP / 多 Agent 接口。
+- 尚未提供 MCP / 多 Agent 接口；
+- 实时预览不替代导出校验：文本完整性、PNG DPI、PDF 字体只在 `/export` 或 CLI 全量渲染时检查；
+- 预览里 3D 素材先占位，Blender 不可用时保持灰块，不阻塞其他元素。
 
 ## 许可
 

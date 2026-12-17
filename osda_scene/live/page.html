@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSDA Live</title>
+<style>
+  :root {
+    --bg: #f3f2ee;
+    --panel: #ffffff;
+    --ink: #1d1f21;
+    --muted: #6b6f76;
+    --line: #dcdad3;
+    --accent: #2867a0;
+    --warn: #a86a12;
+    --bad: #a33a2e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 2;
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  .pill {
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); background: #fafaf8;
+  }
+  .pill.ok { color: #256b45; border-color: #bfd8c7; background: #f1f8f3; }
+  .pill.warn { color: var(--warn); border-color: #e2cfae; background: #fbf6ec; }
+  .spacer { flex: 1; }
+  button {
+    font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+  }
+  button:hover { border-color: #b9b6ad; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  main { padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .stage {
+    width: min(100%, 1100px); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 18px; min-height: 240px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .stage img { max-width: 100%; height: auto; display: block; }
+  .stage .empty { color: var(--muted); font-size: 13px; }
+  .log {
+    width: min(100%, 1100px); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--muted);
+  }
+  .log ul { margin: 6px 0 0; padding-left: 18px; }
+  .log li { margin: 2px 0; }
+  .log .err { color: var(--bad); }
+  .hint { width: min(100%, 1100px); color: var(--muted); font-size: 12px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--line);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite;
+    display: none; }
+  .spinner.on { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="name">OSDA Live</h1>
+  <span class="pill" id="rev">rev 0</span>
+  <span class="pill" id="status">等待画面</span>
+  <span class="spinner" id="spin"></span>
+  <span class="spacer"></span>
+  <button id="export" class="primary">导出 PDF/PNG</button>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <span class="empty" id="empty">正在载入…</span>
+    <img id="fig" alt="当前图" hidden>
+  </div>
+  <div class="log" id="log">暂无提示。</div>
+  <p class="hint">
+    预览只保证几何与字号，导出时才跑完整校验。把 op POST 到 <code>/ops</code>，
+    或启动时加 <code>--watch</code> 直接改 spec 文件。
+  </p>
+</main>
+<script>
+(function () {
+  const img = document.getElementById('fig');
+  const empty = document.getElementById('empty');
+  const revEl = document.getElementById('rev');
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  const spin = document.getElementById('spin');
+  const exportBtn = document.getElementById('export');
+  const nameEl = document.getElementById('name');
+  let rev = -1;
+
+  function renderLog(data) {
+    const parts = [];
+    if (data.stale && data.stale.length) {
+      parts.push('<div>后台重算中：' + data.stale.join('、') + '（当前显示旧图或占位图）</div>');
+    }
+    if (data.notes && data.notes.length) {
+      parts.push('<ul>' + data.notes.map(function (n) {
+        return '<li class="err">' + escapeHtml(n) + '</li>';
+      }).join('') + '</ul>');
+    }
+    logEl.innerHTML = parts.length ? parts.join('') : '暂无提示。';
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, function (c) {
+      return ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c];
+    });
+  }
+
+  function refresh(data) {
+    if (data.rev === rev) return;
+    rev = data.rev;
+    revEl.textContent = 'rev ' + rev;
+    const stale = (data.stale && data.stale.length) ? ' · ' + data.stale.length + ' 个待更新' : '';
+    statusEl.textContent = stale ? '部分待更新' + stale : '已同步';
+    statusEl.className = 'pill ' + (stale ? 'warn' : 'ok');
+    spin.classList.add('on');
+    img.onload = function () {
+      spin.classList.remove('on');
+      empty.hidden = true;
+      img.hidden = false;
+    };
+    img.onerror = function () {
+      spin.classList.remove('on');
+      statusEl.textContent = 'SVG 载入失败';
+      statusEl.className = 'pill warn';
+    };
+    img.src = '/scene.svg?rev=' + rev;
+    renderLog(data);
+  }
+
+  function pollState() {
+    fetch('/state', {cache: 'no-store'})
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        if (!nameEl.textContent || nameEl.textContent === 'OSDA Live') {
+          nameEl.textContent = s.name || 'OSDA Live';
+        }
+        refresh(s);
+      })
+      .catch(function () {});
+  }
+
+  exportBtn.addEventListener('click', function () {
+    exportBtn.disabled = true;
+    exportBtn.textContent = '导出中…';
+    fetch('/export', {method: 'POST'})
+      .then(function (r) { return r.json(); })
+      .then(function (summary) {
+        if (summary && summary.ok) {
+          const files = Object.values(summary.files || {}).join('、');
+          logEl.innerHTML = '<div>导出完成：' + escapeHtml(files) + '</div>';
+        } else {
+          const errs = ((summary && summary.report && summary.report.errors) || [])
+            .map(escapeHtml).join('<br>');
+          logEl.innerHTML = '<div class="err">导出未通过校验</div><div class="err">' +
+            (errs || escapeHtml((summary && summary.error) || '未知错误')) + '</div>';
+        }
+      })
+      .catch(function (err) {
+        logEl.innerHTML = '<div class="err">导出失败：' + escapeHtml(err) + '</div>';
+      })
+      .finally(function () {
+        exportBtn.disabled = false;
+        exportBtn.textContent = '导出 PDF/PNG';
+      });
+  });
+
+  const source = new EventSource('/events');
+  source.addEventListener('revision', function (event) {
+    try { refresh(JSON.parse(event.data)); } catch (err) { pollState(); }
+  });
+  source.onerror = function () {
+    statusEl.textContent = '连接断开，重试中';
+    statusEl.className = 'pill warn';
+  };
+  pollState();
+})();
+</script>
+</body>
+</html>

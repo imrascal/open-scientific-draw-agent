@@ -24,9 +24,9 @@ osda-render = "osda_render.cli:main"
 osda-scene = "osda_scene.cli:main"
 
 [tool.setuptools]
-packages = ["osda_render", "osda_vector", "osda_scene"]
+packages = ["osda_render", "osda_vector", "osda_scene", "osda_scene.live"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-osda_scene = ["schema/*.json"]
+osda_scene = ["schema/*.json", "live/*.html"]
 
