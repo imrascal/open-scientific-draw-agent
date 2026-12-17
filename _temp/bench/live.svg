@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="80mm" height="56mm" viewBox="0 0 80 56" version="1.1">
+  <rect id="page" x="0" y="0" width="80" height="56" fill="#FFFFFF"/>
+  <g id="layer1">
+    <g id="el_si">
+      <rect x="8" y="42" width="47" height="9" fill="#D8D8D8" stroke="#333333" stroke-width="0.264583" id="e0_si"/>
+    </g>
+    <g id="el_sio2">
+      <rect x="8" y="37" width="47" height="5" fill="#F2F2F2" stroke="#333333" stroke-width="0.176389" id="e1_sio2"/>
+    </g>
+    <g id="el_hbn_bottom">
+      <rect x="14" y="34" width="33" height="3" fill="#C9D6E8" stroke="#333333" stroke-width="0.176389" id="e2_hbn_bottom"/>
+    </g>
+    <g id="el_mos2">
+      <rect x="17" y="31.5" width="26" height="2.5" fill="#4A90D9" stroke="#2C5F8A" stroke-width="0.176389" id="e3_mos2"/>
+    </g>
+    <g id="el_wse2">
+      <rect x="21" y="29" width="18" height="2.5" fill="#E8C547" stroke="#B8960F" stroke-width="0.176389" id="e4_wse2"/>
+    </g>
+    <g id="el_hbn_top">
+      <rect x="24" y="26.5" width="12" height="2.5" fill="#C9D6E8" stroke="#333333" stroke-width="0.176389" id="e5_hbn_top"/>
+    </g>
+    <g id="el_source">
+      <path d="M 8 29 L 21 29 L 21 31.5 L 17 31.5 L 17 34 L 14 34 L 14 37 L 8 37 Z" fill="#C9A227" stroke="#8A6D12" stroke-width="0.176389" id="e6_source"/>
+    </g>
+    <g id="el_drain">
+      <path d="M 39 29 L 52 29 L 52 37 L 47 37 L 47 34 L 43 34 L 43 31.5 L 39 31.5 Z" fill="#C9A227" stroke="#8A6D12" stroke-width="0.176389" id="e7_drain"/>
+    </g>
+    <g id="el_lead_top">
+      <line x1="56" y1="27.75" x2="62" y2="26.5" stroke="#666666" stroke-width="0.176389"/>
+    </g>
+    <g id="el_lead_wse2">
+      <line x1="56" y1="30.25" x2="62" y2="30" stroke="#666666" stroke-width="0.176389"/>
+    </g>
+    <g id="el_lead_mos2">
+      <line x1="56" y1="32.75" x2="62" y2="33.5" stroke="#666666" stroke-width="0.176389"/>
+    </g>
+    <g id="el_lead_hbn">
+      <line x1="56" y1="35.5" x2="62" y2="37" stroke="#666666" stroke-width="0.176389"/>
+    </g>
+    <g id="el_lead_sio2">
+      <line x1="56" y1="39.5" x2="62" y2="40.5" stroke="#666666" stroke-width="0.176389"/>
+    </g>
+    <g id="el_lead_si">
+      <line x1="56" y1="46.5" x2="62" y2="47.5" stroke="#666666" stroke-width="0.176389"/>
+    </g>
+    <g id="el_lbl_top">
+      <text x="63" y="27.4" font-family="Arial" font-size="2.46944" fill="#000000" text-anchor="start" id="e14_lbl_top"><tspan>hBN</tspan></text>
+    </g>
+    <g id="el_lbl_wse2">
+      <text x="63" y="30.9" font-family="Arial" font-size="2.46944" fill="#000000" text-anchor="start" id="e15_lbl_wse2"><tspan>WSe</tspan><tspan font-size="70%" dy="+0.32em">2</tspan></text>
+    </g>
+    <g id="el_lbl_mos2">
+      <text x="63" y="34.4" font-family="Arial" font-size="2.46944" fill="#000000" text-anchor="start" id="e16_lbl_mos2"><tspan>MoS</tspan><tspan font-size="70%" dy="+0.32em">2</tspan></text>
+    </g>
+    <g id="el_lbl_hbn">
+      <text x="63" y="37.9" font-family="Arial" font-size="2.46944" fill="#000000" text-anchor="start" id="e17_lbl_hbn"><tspan>hBN</tspan></text>
+    </g>
+    <g id="el_lbl_sio2">
+      <text x="63" y="41.4" font-family="Arial" font-size="2.46944" fill="#000000" text-anchor="start" id="e18_lbl_sio2"><tspan>SiO</tspan><tspan font-size="70%" dy="+0.32em">2</tspan></text>
+    </g>
+    <g id="el_lbl_si">
+      <text x="63" y="48.4" font-family="Arial" font-size="2.46944" fill="#000000" text-anchor="start" id="e19_lbl_si"><tspan>Si substrate</tspan></text>
+    </g>
+    <g id="el_lbl_au_l">
+      <text x="9.4" y="35.2" font-family="Arial" font-size="2.46944" fill="#FFFFFF" text-anchor="start" font-weight="bold" id="e20_lbl_au_l"><tspan>Au</tspan></text>
+    </g>
+    <g id="el_lbl_au_r">
+      <text x="48" y="35.2" font-family="Arial" font-size="2.46944" fill="#FFFFFF" text-anchor="start" font-weight="bold" id="e21_lbl_au_r"><tspan>Au</tspan></text>
+    </g>
+    <g id="el_title">
+      <text x="8" y="10" font-family="Arial" font-size="2.82222" fill="#000000" text-anchor="start" font-weight="bold" id="e22_title"><tspan>vdW heterostructure FET</tspan></text>
+    </g>
+    <g id="el_subtitle">
+      <text x="8" y="15" font-family="Arial" font-size="2.46944" fill="#555555" text-anchor="start" id="e23_subtitle"><tspan>cross-section, not to scale</tspan></text>
+    </g>
+  </g>
+</svg>
